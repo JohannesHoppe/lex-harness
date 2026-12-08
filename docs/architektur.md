@@ -2,6 +2,19 @@
 
 Stand: 2026-12-08. Noch kein Code, das hier sind die Entscheidungen, nach denen wir bauen.
 
+## 0. Läuft nur beim Nutzer, kein Server von uns
+
+lex-harness ist eine **lokale Desktop-Anwendung für Windows, macOS und Linux**. Sie läuft ausschließlich auf dem Rechner der Person, die sie benutzt. Es gibt keinen Server des Projekts, über den Buchhaltungsdaten laufen: kein Backend, kein Konto bei uns, keine Synchronisation, keine Telemetrie.
+
+Warum: Buchhaltungsdaten sind hochsensibel, und ein zentraler Server wäre ein Honigtopf. Daten, die wir nie bekommen, können bei uns weder verloren gehen noch missbraucht werden. Nutzer müssen uns nicht vertrauen, sondern nur dem Code, den sie lesen können (siehe Open Source in [CLAUDE.md](../CLAUDE.md)).
+
+Folgen:
+
+- **KI nach Wahl des Nutzers:** Aufgaben gehen entweder an ein lokales Modell auf dem eigenen Rechner oder an einen Cloud-Anbieter (z. B. Anthropic, OpenAI) mit dem **eigenen Schlüssel des Nutzers**. Die Verbindung läuft direkt vom Rechner des Nutzers zum Anbieter, nie über uns. Welche Daten an einen Cloud-Anbieter gehen, entscheidet der Nutzer bewusst; die Anwendung zeigt vorher an, was gesendet wird.
+- **Zugangsdaten bleiben lokal:** Lexware-API-Schlüssel, KI-Schlüssel und die Browser-Sitzung liegen im Schlüsselbund bzw. Profil des Betriebssystems, nie in Dateien des Projekts.
+- **Keine Verbindungen, die der Nutzer nicht kennt:** Die Anwendung spricht nur mit Lexware, mit dem gewählten KI-Anbieter und, falls eingerichtet, mit der Bank. Auch Update-Prüfungen und Absturzberichte dürfen keine Buchhaltungsdaten enthalten und müssen abschaltbar sein.
+- **Webhooks:** Lexware stellt Webhooks nur an öffentlich erreichbare HTTPS-Adressen zu ([Kochbuch Public API](https://developers.lexware.io/cookbooks/public-api/)). Eine lokale Anwendung hat keine solche Adresse; sie fragt Änderungen deshalb bei Bedarf selbst ab (z. B. über `updatedDateFrom` der `voucherlist`), sparsam und im Rahmen des Rate Limits.
+
 ## 1. Lexware Office bleibt der Datenspeicher
 
 Alle Belege, Kontakte, Kategorien und Zuordnungen leben in Lexware Office. lex-harness ist kein zweites Buchhaltungssystem, sondern ein Werkzeug, das **die Daten in Lexware verbessert**. Eigene Daten hält der Harness nur als Regeln, Zwischenspeicher und Protokoll.
@@ -40,6 +53,8 @@ Die Regeln eines echten Nutzers sind private Daten (Lieferanten, Beträge, Gewoh
 Schreiben in Lexware geschieht nur nach Freigabe, bis eine Regel ausdrücklich als *darf automatisch* markiert ist. Festgeschriebene Buchungen sind nach GoBD nicht rücknehmbar, deshalb nie automatisch festschreiben.
 
 ## Offene Fragen zur Architektur
+
+0. Technik für die Desktop-Anwendung: Desktop-Hülle (z. B. Electron oder Tauri, beide können eine Angular-Oberfläche tragen), Browser-Automation (mitgeliefertes Chromium oder der vorhandene Browser des Nutzers), Anbindung lokaler Modelle, Verteilung und Updates. Entscheidung steht aus; vorher Optionen gegeneinander prüfen.
 
 1. Was sagen die Nutzungsbedingungen von Lexware Office zur Automation der Weboberfläche? Vor dem ersten Browser-Baustein lesen und hier festhalten.
 2. Wie läuft die Anmeldung für den Browser-Zugang (Zwei-Faktor, Sitzungsdauer), und wie bleibt die Sitzung lokal beim Nutzer, ohne dass Zugangsdaten im Harness landen?
