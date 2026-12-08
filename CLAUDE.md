@@ -1,0 +1,50 @@
+# lex-harness
+
+## Mission
+
+lex-harness ist ein eigener Agenten-Harness für die Buchhaltung in **Lexware Office** (viele Bibliotheken, Foren und Suchtreffer nennen es lexoffice). Er erledigt die lästige Arbeit rund um Belege und Kontoumsätze nach **Johannes' eigenen, ausdrücklich formulierten Regeln** und fällt nicht auf die eingebaute Lexware-Automatik herein.
+
+Das Problem, das wir lösen:
+
+- Die Belegerkennung in Lexware Office füllt Felder per Texterkennung vor, oft falsch.
+- Die Zuordnungsvorschläge für Bankumsätze lernen nur „Muster“ aus früheren Zuordnungen. Eigene Regeln kann man dort nicht anlegen (Lexware-Hilfe: „Eigene Regeln für Zuordnungsvorschläge legst du nicht an, auch nicht anhand des Verwendungszwecks.“). Ordnet man ähnliche Umsätze unterschiedlichen Kategorien zu (Tankstelle: 100 € Tanken = Betrieb, 15 € Kaffee und Brötchen = privat), erkennt das System kein Muster oder schlägt das Falsche vor.
+- Das Geschäft ist sehr gleichförmig: Die Rechnung des Telefonanbieters ist immer Telekommunikation, die Rechnung des Steuerberaters ist immer Buchführung, außer bei einer sehr großen Rechnung, dann ist es der Jahresabschluss. Solches Wissen soll als **Regeln in Klartext (Prompts)** hinterlegt sein.
+- Der Harness soll **Ausreißer erkennen und laut melden**: Kommt vom Telefonanbieter, dessen Rechnungen sonst klein sind, plötzlich eine Rechnung über einen vierstelligen Betrag, ist entweder der Rechnungssteller falsch erkannt oder etwas anderes schiefgelaufen. Lieber einmal zu oft nachfragen als falsch buchen.
+
+Lexware Office bleibt der Datenspeicher. Viele Belege liegen dort längst (meist über die Lexware-Scan-App eingespielt) und sind nur halb gut katalogisiert. Der Harness verbessert die vorhandenen Daten in Lexware und baut darauf später einen Workflow, der Johannes die Arbeit abnimmt. Weil die Public API nur einen Teil der Funktionen abdeckt, planen wir mit zwei Zugängen: Public API, wo sie reicht, und Automation der Lexware-Weboberfläche für den Rest, gebündelt in einem eigenen, lokal laufenden MCP-Server. Details: [`docs/architektur.md`](docs/architektur.md).
+
+Ziel ist ein Werkzeug, das Johannes' Workflow deutlich beschleunigt und Fehler verhindert, und das andere Selbstständige ebenso nutzen können.
+
+## Öffentlich entwickelt
+
+lex-harness ist **Open Source (MIT) und wird von Anfang an öffentlich entwickelt**. Wer einem Werkzeug seine Buchhaltung anvertraut, muss jede Zeile lesen können. Daraus folgt:
+
+- **Keine Secrets im Repo, niemals.** Keine API-Schlüssel, Tokens, Passwörter, Cookies, Sitzungsdaten, Client-Secrets, auch nicht „nur kurz zum Testen“, nicht in Beispielen, nicht in Logs, nicht in Testdaten. Schlüssel kommen aus der Umgebung (`.env`, ausgeschlossen per `.gitignore`) oder dem Schlüsselbund des Betriebssystems. Vor jedem Commit den Diff auf Secrets prüfen.
+- **Keine echten Buchhaltungsdaten im Repo:** keine Belege, Kontoauszüge, Umsätze, Kontakte, Rechnungsnummern, IBANs, Organisations- oder Kontakt-IDs. Testdaten sind erfunden. Echte Daten und Antworten der API bleiben in ausgeschlossenen Verzeichnissen (`data/`, `private/`).
+- **Die persönlichen Buchungsregeln eines Nutzers sind private Daten.** Das Repo enthält Regelformat, Beispiele und Code, die echten Regeln liegen außerhalb des Repos bzw. in einem ausgeschlossenen Verzeichnis. Die Beispiele in dieser Datei (Telefonanbieter, Steuerberater, Tankstelle) sind bewusst allgemein gehalten.
+- **Nichts über Johannes preisgeben, auch keine Kleinigkeiten.** Namen seines Steuerberaters, seiner Bank, seiner Kunden und Lieferanten, Beträge, Gewohnheiten, Adressen, private E-Mail-Adressen: nichts davon in Dateien, Commits, Issues oder PRs. Taucht so etwas auf (auch in seinen eigenen Beispielen, auch in der Git-Historie), **sagt die Session es Johannes ausdrücklich, bevor etwas gepusht oder veröffentlicht wird**, und verallgemeinert es („der Steuerberater“). Maßstab: Große, allgemein bekannte Anbieter (z. B. ein großer Telefonanbieter, eine Tankstellenkette) sind unkritisch. Kleine Dienstleister und Personen, über die man auf Johannes oder sein Geschäft schließen kann (Steuerberater, Kunden, Geschäftspartner), werden nie genannt.
+- **Alles muss dem öffentlichen Blick genügen:** Code, Doku, Commit-Messages, Issues und PRs so schreiben, dass sie jeder lesen darf, auch Lexware selbst. Keine Interna Dritter, keine abfälligen Bemerkungen, keine Anleitungen zum Umgehen von Schutzmaßnahmen.
+- Browser-Automation arbeitet nur in der eigenen Sitzung des Nutzers mit seinem eigenen Konto. Zugangsdaten verlassen nie seinen Rechner.
+
+## Wissensstand
+
+Alles, was wir über Lexware wissen, liegt in [`docs/`](docs/README.md). Vor Arbeit an der Anbindung dort lesen, neue Erkenntnisse dort nachtragen (mit Quelle und Datum). Wichtigste Dokumente:
+
+- [`docs/lexware-public-api.md`](docs/lexware-public-api.md): Endpunkte, Authentifizierung, Limits, Webhooks, Beleg-Lebenszyklus.
+- [`docs/lexware-automatik.md`](docs/lexware-automatik.md): was Lexware Office selbst automatisch tut und warum das für uns nicht reicht.
+- [`docs/mcp-server.md`](docs/mcp-server.md): offizieller Lexware-MCP und Community-Server.
+- [`docs/machbarkeit.md`](docs/machbarkeit.md): was der Harness über die API leisten kann, die Lücken und die offenen Fragen.
+- [`docs/architektur.md`](docs/architektur.md): Leitplanken (Lexware als Datenspeicher, API plus Browser, eigener MCP, Regeln getrennt vom Code).
+
+## Arbeitsregeln für dieses Repo
+
+- **Schreibende API-Aufrufe nur mit Johannes' Freigabe.** Lesen ist frei. Alles, was in Lexware etwas anlegt, ändert, verbucht oder festschreibt, wird vorher gezeigt und bestätigt, bis wir gemeinsam etwas anderes festlegen. Festgeschriebene Buchungen lassen sich nicht zurücknehmen (GoBD).
+- **Nur belegte Fakten in `docs/`.** Jede Aussage über Lexware mit Quelle (URL). Was wir nicht wissen, steht als offene Frage da, nicht als Vermutung. Recherche-Agenten erfinden gern Details: Aussagen an der Originalseite oder am echten API-Verhalten gegenprüfen.
+- **Rate Limit beachten:** höchstens 2 Anfragen pro Sekunde über alle Endpunkte zusammen, 429 mit Backoff behandeln.
+- Texte auf Deutsch mit echten Umlauten, keine festen Zeilenumbrüche im Fließtext.
+- Keine neuen Pakete, Tools oder MCP-Server installieren ohne Johannes' Zustimmung (siehe globale Regeln).
+
+## Repository
+
+- GitHub: `JohannesHoppe/lex-harness`, öffentlich, Lizenz MIT ([`LICENSE`](LICENSE)).
+- Stand: Phase 1 (Recherche: wie gut lässt sich Lexware Office automatisiert anbinden). Noch kein Code.
