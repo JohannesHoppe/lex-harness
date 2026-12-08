@@ -1,49 +1,65 @@
 # Machbarkeit: Wie weit trägt die Public API für lex-harness?
 
-Stand: 2026-12-08. Grundlage: [lexware-public-api.md](lexware-public-api.md), [lexware-automatik.md](lexware-automatik.md), [mcp-server.md](mcp-server.md).
+Stand: 2026-12-08. Dieses Dokument bewertet; die Fakten dahinter stehen mit Quellen in [lexware-public-api.md](lexware-public-api.md), [lexware-automatik.md](lexware-automatik.md) und [mcp-server.md](mcp-server.md). Jede Zeile verweist auf die Stelle in der Lexware-Doku, auf der sie beruht.
 
 ## Kurzfazit
 
-Lexware Office lässt sich für **Belege** gut automatisieren, für **Kontoumsätze** gar nicht. Die Public API deckt Upload, Lesen des OCR-Ergebnisses, Kategorien, Kontakte und Zahlstatus ab, und Webhooks melden neue Belege und Zahlungen. Kontoumsätze und ihre Zuordnung zu Belegen oder Kategorien bleiben in der Lexware-Oberfläche. Genau dort sitzt aber ein Teil von Johannes' Schmerz (Tankstellen-Umsätze).
+Lexware Office lässt sich für **Belege** gut automatisieren, für **Kontoumsätze** gar nicht: Die Public API deckt Upload, das Lesen von Belegen, Kategorien, Kontakte und Zahlstatus ab, Webhooks melden neue Belege und Zahlungen, aber für Kontoumsätze und deren Zuordnung gibt es keinen Endpunkt ([lexware-public-api.md](lexware-public-api.md#was-die-api-nicht-kann)). Genau dort sitzt ein Teil von Johannes' Schmerz (Tankstellen-Umsätze).
 
 ## Was geht
 
-| Baustein | Wie | Status |
+| Baustein | Wie | Quelle |
 |---|---|---|
-| Belege einspielen (Scan, PDF, E-Rechnung-XML) | `POST /v1/files`, liefert Beleg-ID | dokumentiert |
-| OCR-Ergebnis von Lexware lesen und prüfen | `GET /v1/vouchers/{id}` nach `voucher.created` (Status `unchecked`) | dokumentiert, Inhalt der OCR-Felder noch unbekannt |
-| Eigene Erkennung statt Lexware-OCR | Datei selbst mit einem Modell auslesen, Ergebnis per `PUT` setzen | hängt an offener Frage 1 |
-| Kategorie nach eigenen Regeln wählen | Regeln im Harness, Kategorien aus `GET /v1/posting-categories` | dokumentiert |
-| Beleg finalisieren (Zu prüfen → offen) | `PUT /v1/vouchers/{id}` mit `voucherStatus: open` | dokumentiert, für Ausgaben unklar (offene Frage 1) |
-| Plausibilitätsprüfung gegen Historie | `GET /v1/voucherlist` je Kontakt und Zeitraum, dann Belege im Detail | dokumentiert |
-| Erkennen, dass Lexware einen Umsatz zugeordnet hat | Webhook `payment.changed`, `GET /v1/payments/{voucherId}` | dokumentiert |
-| Kontakte pflegen (Lieferant mit IBAN, USt-ID) | `/v1/contacts`, verbessert auch Lexwares eigenes Kontakt-Matching | dokumentiert |
+| Belege einspielen (Scan, PDF, E-Rechnungs-XML) | `POST /v1/files`, liefert Beleg-ID | [Referenz: Upload a file][r-upload] |
+| Ergebnis der Lexware-Texterkennung lesen und prüfen | `GET /v1/vouchers/{id}` ab Status `unchecked`; welche Felder gefüllt sind, ist offen (Frage 2) | [Referenz: Upload a file][r-upload], [Referenz: Retrieve a Voucher][r-v-get] |
+| Eigene Erkennung statt Lexware-Texterkennung | Datei selbst auslesen, Ergebnis per `PUT` setzen; hängt an Frage 1 | [Referenz: Update a Voucher][r-v-update] |
+| Kategorie nach eigenen Regeln wählen | Regeln im Harness, Kategorien aus `GET /v1/posting-categories` | [Referenz: Posting Categories][r-postcat] |
+| Beleg finalisieren (zu prüfen → offen) | `PUT /v1/vouchers/{id}`; für Ausgaben unklar (Frage 1) | [Referenz: Update a Voucher][r-v-update], [Kochbuch Buchhaltung][cb-bk] |
+| Plausibilitätsprüfung gegen die Historie | `GET /v1/voucherlist` mit `contactId` und Datumsfiltern, dann Belege im Detail | [Referenz: Voucherlist][r-vlist] |
+| Erkennen, dass ein Umsatz zugeordnet wurde | Webhook `payment.changed`, `GET /v1/payments/{voucherId}` | [Referenz: Event Types][r-eventtypes], [Referenz: Payments][r-payments] |
+| Kontakte pflegen (Lieferant mit IBAN, USt-ID) | `/v1/contacts`; vollständige Kontakte verbessern laut Hilfe auch Lexwares eigenes Kontakt-Matching | [Referenz: Contacts][r-contacts], [Hilfe: Kontaktvorschläge][h041] |
 
 ## Was nicht geht
 
-- Kontoumsätze lesen, Umsätze Belegen oder Kategorien zuordnen, Zuordnungsvorschläge annehmen oder ablehnen.
-- „Privat bezahlt“ setzen, Festschreibung, Kassenbuch, Auswertungen.
-- Eigene Regeln in die Lexware-Automatik einspeisen (dort gibt es keine Regeln).
+- Kontoumsätze lesen, Umsätze Belegen oder Kategorien zuordnen, Zuordnungsvorschläge annehmen oder ablehnen ([lexware-public-api.md](lexware-public-api.md#was-die-api-nicht-kann)).
+- Belege ändern, die „Privat bezahlt“, mit einer Banktransaktion oder dem Kassenbuch verknüpft oder festgeschrieben sind ([Kochbuch Buchhaltung][cb-bk]).
+- Eigene Regeln in die Lexware-Automatik einspeisen: „Eigene Regeln für Zuordnungsvorschläge legst du nicht an“ ([Hilfe: Personalisierte Zuordnungsvorschläge][h927]).
 
 ## Wege um die Lücke bei Kontoumsätzen
 
 Grundsatzentscheidung: Wir bauen mit Public API **und** Browser-Automation, gebündelt in einem eigenen MCP-Server (siehe [architektur.md](architektur.md)). Die Wege im Einzelnen, noch nicht untersucht:
 
-1. **Umsätze direkt von der Bank holen** (z. B. FinTS/HBCI oder ein Export/Abruf des Bankkontos), im Harness nach eigenen Regeln bewerten, dann Johannes eine fertige Liste „so zuordnen“ geben, die er in Lexware abarbeitet. Kein Schreibzugriff auf Lexware nötig.
-2. **Belege so vorbereiten, dass Lexwares eigenes Matching trifft:** Belegnummer und Notiz so setzen, dass sie im Verwendungszweck auftauchen, Kontakte mit IBAN pflegen, Beträge exakt. Die Hilfe nennt genau diese Kriterien.
-3. **Kontrolle im Nachhinein:** Über `payment.changed` jede Zuordnung prüfen, die Lexware oder Johannes vorgenommen hat, und Verdächtiges melden (z. B. ein 15-€-Tankstellenbeleg, der als Betriebsausgabe verbucht ist).
+1. **Umsätze direkt von der Bank holen** (z. B. per FinTS oder Kontoexport), im Harness nach eigenen Regeln bewerten und Johannes eine fertige Liste zum Zuordnen in Lexware geben. Kein Schreibzugriff auf Lexware nötig.
+2. **Belege so vorbereiten, dass Lexwares eigenes Matching trifft:** Belegnummer bzw. Notiz so setzen, dass sie im Verwendungszweck auftauchen, Kontakte vollständig pflegen, Beträge exakt. Diese Kriterien nennt die Hilfe ([Zuordnungsvorschläge für Bankumsätze][h900]).
+3. **Kontrolle im Nachhinein:** Über `payment.changed` jede Zuordnung prüfen und Verdächtiges melden, z. B. einen kleinen Tankstellenbeleg, der als Betriebsausgabe verbucht ist.
 4. **Bedienung der Weboberfläche per Browser-Automation** in der eigenen, eingeloggten Sitzung des Nutzers: Umsätze lesen, zuordnen, Zuordnungen auflösen. Der einzige Weg, der die Lücke wirklich schließt. Fragil, weil die Oberfläche undokumentiert ist; die Nutzungsbedingungen sind vor dem ersten Baustein zu lesen (offene Frage in [architektur.md](architektur.md)).
 
 ## Offene Fragen (mit echtem Schlüssel zu klären)
 
-1. **Lassen sich hochgeladene Ausgabenbelege (`purchaseinvoice`) per API von `unchecked` auf `open` setzen?** Referenz sagt allgemein ja, das Cookbook nennt nur Einnahmen als änderbar. Entscheidend für den Harness.
-2. Welche Felder füllt die Lexware-OCR in einem `unchecked`-Beleg tatsächlich (Kontakt, Datum, Betrag, Kategorie, Steuer)?
-3. Welche Buchungskategorien hat Johannes' Konto (`GET /v1/posting-categories`), gibt es dort eine Kategorie für Privatentnahmen, und wie bildet man „privat bezahlt“ über die API ab, wenn überhaupt?
-4. Welche Einzelberechtigungen bietet die Schlüsselverwaltung (nur als Screenshot dokumentiert)? Ideal: ein Lese-Schlüssel für die Analyse, ein getrennter Schreib-Schlüssel.
-5. Wie viel Buchungshistorie liefert die `voucherlist` (Jahre zurück), reicht sie für Plausibilitätsprofile je Lieferant?
-6. Webhooks brauchen eine öffentlich erreichbare HTTPS-URL. Wo läuft der Harness (lokal mit Tunnel, kleiner Server)? Lexware rät von Polling ab, gelegentliches Abholen über `updatedDateFrom` wäre die Alternative für einen lokalen Betrieb.
-7. Wie kommen die Belege heute zu Lexware (Upload in der App, E-Mail-Eingang, App-Scan)? Davon hängt ab, wo der Harness einhakt.
+1. **Lassen sich hochgeladene Ausgabenbelege (`purchaseinvoice`) per API von `unchecked` auf `open` setzen?** Die Referenz schränkt den Übergang nicht auf einen Belegtyp ein ([Referenz: Update a Voucher][r-v-update]), das Kochbuch nennt nur Einnahmen als änderbar ([Kochbuch Buchhaltung][cb-bk]). Entscheidend für den Harness.
+2. Welche Felder füllt die Lexware-Texterkennung in einem `unchecked`-Beleg tatsächlich (Kontakt, Datum, Betrag, Kategorie, Steuer)?
+3. Welche Buchungskategorien hat Johannes' Konto, gibt es eine für Privatentnahmen, und lässt sich „privat bezahlt“ über die API abbilden?
+4. Welche Einzelberechtigungen bietet die Schlüsselverwaltung? Der [Hilfe-Artikel][h-api] führt sie nicht als Text auf. Ideal: ein Lese-Schlüssel für die Analyse, ein getrennter Schreib-Schlüssel.
+5. Wie weit reicht die Buchungshistorie in der `voucherlist` zurück, und reicht sie für Plausibilitätsprofile je Lieferant? (Technische Grenze: 10.000 Einträge je Suche, [Referenz: Paging][r-paging].)
+6. Webhooks brauchen eine öffentlich erreichbare HTTPS-URL mit gutem Zertifikat, und Lexware rät von Polling ab ([Kochbuch Public API][cb-api]). Wo läuft der Harness (lokal mit Tunnel, kleiner Server), oder holen wir lokal gelegentlich über `updatedDateFrom` ab?
+7. Wie erscheinen Belege aus der Lexware-Scan-App in der API (Status, Dateien, vorbelegte Felder)? Laut Johannes kommt der Großteil des Bestands über die Scan-App.
 
 ## Nächster Schritt
 
-Mit Johannes: einen API-Schlüssel (zunächst nur lesend, falls die Berechtigungen das hergeben) anlegen, dann die offenen Fragen 2, 3 und 5 lesend klären. Frage 1 erst mit einem Testkonto (kostenlos, 30 Tage) oder einem Testbeleg, nach Freigabe.
+Mit Johannes einen API-Schlüssel anlegen, zunächst nur lesend, falls die Berechtigungen das hergeben; dann die Fragen 2, 3, 5 und 7 lesend klären. Frage 1 erst mit einem Testkonto (laut [Kochbuch Public API][cb-api] kostenfrei und 30 Tage gültig) oder einem einzelnen Testbeleg, nach Freigabe.
+
+[r-upload]: https://developers.lexware.io/docs/#files-endpoint-upload-a-file
+[r-v-get]: https://developers.lexware.io/docs/#vouchers-endpoint-retrieve-a-voucher
+[r-v-update]: https://developers.lexware.io/docs/#vouchers-endpoint-update-a-voucher
+[r-postcat]: https://developers.lexware.io/docs/#posting-categories-endpoint-posting-categories-properties
+[r-vlist]: https://developers.lexware.io/docs/#voucherlist-endpoint-retrieve-and-filter-voucherlist
+[r-eventtypes]: https://developers.lexware.io/docs/#event-subscriptions-endpoint-event-types
+[r-payments]: https://developers.lexware.io/docs/#payments-endpoint-payments-properties
+[r-contacts]: https://developers.lexware.io/docs/#contacts-endpoint-filtering-contacts
+[r-paging]: https://developers.lexware.io/docs/#paging-of-resources
+[cb-bk]: https://developers.lexware.io/cookbooks/bookkeeping/
+[cb-api]: https://developers.lexware.io/cookbooks/public-api/
+[h-api]: https://help.lexware.de/de-form/articles/548863-alles-rund-um-public-api
+[h041]: https://help.lexware.de/de-form/articles/548041-intelligente-kontaktvorschlage-in-der-belegerfassung
+[h900]: https://help.lexware.de/de-form/articles/548900-zuordnungsvorschlage-fur-deine-bankumsatze
+[h927]: https://help.lexware.de/de-form/articles/548927-personalisierte-zuordnungsvorschlage

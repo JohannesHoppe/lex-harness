@@ -1,26 +1,27 @@
 # Lexware Office Public API
 
-Stand: 2026-12-08. Quelle, wenn nicht anders angegeben: offizielle Referenz https://developers.lexware.io/docs/ (Änderungsprotokoll dort zuletzt 11.08.2026).
+Stand: 2026-12-08. Jede Aussage trägt einen Link auf die Stelle, an der sie steht; alle Links am 2026-12-08 gegen den Originaltext geprüft. Die Referenz unter https://developers.lexware.io/docs/ hat als jüngsten Eintrag im Änderungsprotokoll den 11.08.2026 ([Referenz: Change Log][r-changelog]).
 
 ## Grundlagen
 
-| Thema | Fakt |
-|---|---|
-| Art | REST, JSON, Gateway unter `https://api.lexware.io`, alle Pfade unter `/v1/` |
-| Voraussetzung | Lexware Office **Version XL** („Um die Public API zu nutzen, benötigst du die Lexware Office Version XL.“, [Hilfe-Artikel](https://help.lexware.de/de-form/articles/548863-alles-rund-um-public-api)) |
-| Kosten | „Die Nutzung der Lexware Office Public API verursacht keine zusätzlichen Kosten.“ ([Partnerseite](https://www.lexware.de/partner/public-api/)) |
-| Authentifizierung | `Authorization: Bearer {apiKey}` |
-| Schlüssel anlegen | https://app.lexware.de/addons/public-api (in der App: Erweiterungen → „Weitere Apps“ → Public API → „API-Schlüssel erstellen“). Der Schlüssel wird nur einmal angezeigt. |
-| Mehrere Schlüssel | möglich, je Benutzer, mit Namen |
-| Berechtigungen | entweder „alle Berechtigungen“ oder einzeln gewählte Bereiche (z. B. Lesen/Schreiben für Kontakte und Rechnungen). Nachträglich nicht änderbar, dann neuen Schlüssel anlegen. Die vollständige Liste der Einzelbereiche steht nur in Screenshots der Hilfe, nicht als Text. |
-| Laufzeit | höchstens 24 Monate, danach automatisch deaktiviert und gelöscht. „Verlängern“ setzt das Ablaufdatum um 24 Monate weiter. |
-| Rate Limit | **2 Anfragen pro Sekunde**, über alle Endpunkte zusammen (Token-Bucket). Bei Überschreitung HTTP 429, Aufruf wird nicht ausgeführt. Lexware empfiehlt clientseitigen Token-Bucket und Backoff mit Puffer. Der Autorisierungsserver hat eigene, nicht veröffentlichte Limits und sperrt bei Dauerbeschuss vorübergehend bis dauerhaft. |
-| Paging | `page` (ab 0), `size` (Standard 25, je nach Endpunkt max. 100 oder 250), `sort`. Suchfenster höchstens 10.000 Einträge, sonst „Maximum search window size exceeded“. |
-| Optimistic Locking | Ressourcen tragen `version`. PUT nur mit aktueller Version, sonst HTTP 409 → neu lesen, zusammenführen, erneut senden. |
-| Testkonten | kostenlos, 30 Tage gültig, Funktionsumfang XL mit Ausnahmen ([Cookbook Public API](https://developers.lexware.io/cookbooks/public-api/)) |
-| Statusseite | https://status.lexware.de (E-Mail-Benachrichtigung abonnierbar) |
-
-Zusätzlich gibt es deutschsprachige „Kochbücher“: https://developers.lexware.io/cookbooks/ (u. a. [Buchhaltung](https://developers.lexware.io/cookbooks/bookkeeping/), [Public API](https://developers.lexware.io/cookbooks/public-api/)).
+| Thema | Fakt | Quelle |
+|---|---|---|
+| Art | REST, Antworten in JSON, Gateway unter `https://api.lexware.io` | [Referenz: Introduction][r-intro] |
+| Voraussetzung | „Um die Public API zu nutzen, benötigst du die Lexware Office Version XL.“ | [Hilfe: Public API][h-api] |
+| Kosten | „Die Nutzung der Lexware Office Public API verursacht keine zusätzlichen Kosten.“ | [Partnerseite][partner] |
+| Authentifizierung | Header `Authorization: Bearer {accessToken}` | [Referenz: Introduction][r-intro] |
+| Schlüssel anlegen | https://app.lexware.de/addons/public-api; in der App unter Erweiterungen, „Weitere Apps“, Button „API-Schlüssel erstellen“ | [Referenz: Introduction][r-intro], [Hilfe: Public API][h-api] |
+| Einmal sichtbar | „Dieser kann nicht erneut angezeigt werden.“ | [Hilfe: Public API][h-api] |
+| Mehrere Schlüssel | „Pro Benutzer können mehrere API Keys mit einem bezeichnenden Namen erstellt werden.“ | [Kochbuch Public API][cb-api] |
+| Berechtigungen | Option 1 „Schlüssel mit allen Berechtigungen“, Option 2 „Schlüssel mit individuellen Berechtigungen“ (Beispiel im Artikel: „lesenden und schreibenden Zugriff auf Kontakte und Rechnungen“). „Es ist nicht möglich, die Berechtigungen nachträglich zu ändern.“ Eine vollständige Liste der Einzelberechtigungen steht im Text des Artikels nicht. | [Hilfe: Public API][h-api] |
+| Laufzeit | „auf maximal 24 Monate begrenzt. Mit Erreichen des angezeigten Ablaufdatums werden Public API-Schlüssel automatisch deaktiviert und gelöscht.“ Verlängern setzt das Ablaufdatum um 24 Monate weiter. | [Hilfe: Public API][h-api] |
+| Rate Limit | „A client can make up to 2 requests per second to the Lexware API.“, gilt für alle Endpunkte zusammen, Token-Bucket. Bei Überschreitung HTTP 429, der Aufruf wird nicht ausgeführt. Empfohlen: clientseitiger Token-Bucket, Backoff, Puffer („Enforcing the mentioned limits without any buffer will commonly result in rate limited requests.“) | [Referenz: API Rate Limits][r-rate] |
+| Autorisierungsserver | eigene, nicht veröffentlichte Limits; bei anhaltend zu vielen Anfragen „it will stay blocked permanently until the number of requests is reduced“ | [Referenz: Rate Limits for Authorization Server][r-rate-auth] |
+| Paging | `page` ab 0, `size` Standard 25, je nach Endpunkt bis 100 oder 250, `sort`; höchstens 10.000 Einträge je Suche, sonst „Maximum search window size exceeded“ | [Referenz: Paging][r-paging] |
+| Optimistic Locking | Ressourcen tragen `version`; PUT mit veralteter Version ergibt HTTP 409, dann neu lesen und zusammenführen | [Referenz: Optimistic Locking][r-locking], [Referenz: Update a Voucher][r-v-update] |
+| Testkonten | „sind kostenfrei und 30 Tage gültig“, Funktionsumfang der Version Lexware XL mit Ausnahmen | [Kochbuch Public API][cb-api] |
+| Statusseite | https://status.lexware.de | [Referenz: FAQ System Status][r-status] |
+| Kochbücher | deutschsprachige Begleittexte: https://developers.lexware.io/cookbooks/ | [Referenz: Introduction][r-intro] |
 
 ## Endpunkte
 
@@ -28,82 +29,106 @@ Alle Pfade relativ zu `https://api.lexware.io`.
 
 ### Buchhaltung (für lex-harness zentral)
 
-| Methode und Pfad | Zweck |
-|---|---|
-| `POST /v1/files` (multipart, `type=voucher`) | Belegdatei hochladen: pdf, jpg, png, xml, max. 5 MB. Antwort 202 mit Datei-ID **und Beleg-ID**. Der Beleg landet in „Zu prüfen“. |
-| `GET /v1/files/{id}` | Belegdatei herunterladen. Mit `Accept: application/xml` die XML einer E-Rechnung. |
-| `POST /v1/vouchers` | Buchungsbeleg anlegen (Status `open` oder `unchecked`) |
-| `GET /v1/vouchers/{id}` | Buchungsbeleg lesen, inkl. Positionen, Kategorien, Dateien |
-| `PUT /v1/vouchers/{id}` | Buchungsbeleg ändern (Einschränkungen siehe unten) |
-| `POST /v1/vouchers/{id}/files` | Datei an bestehenden Beleg hängen |
-| `GET /v1/voucherlist` | Metadaten aller Belegarten filtern: `voucherType` und `voucherStatus` Pflicht (auch `any`), optional `archived`, `contactId`, `voucherDateFrom/To`, `createdDateFrom/To`, `updatedDateFrom/To`, `voucherNumber`. Seitengröße bis 250. |
-| `GET /v1/posting-categories` | alle Buchungskategorien mit `id`, `name`, `type` (`income`/`outgo`), `contactRequired`, `splitAllowed`, `groupName` |
-| `GET /v1/payments/{voucherId}` | Zahlstatus eines Belegs: `openAmount`, `paymentStatus` (`balanced`, `openRevenue`, `openExpense`), `paidDate`, `paymentItems` mit Typ (u. a. `partPaymentFinancialTransaction` = Zahlung über ein Bankkonto, `partPaymentCashBox`, `manualPayment`) |
+| Methode und Pfad | Zweck | Quelle |
+|---|---|---|
+| `POST /v1/files` (multipart, `type=voucher`) | Belegdatei hochladen: pdf, jpg, png, xml, höchstens 5 MB. „A successful upload returns a HTTP status 202 Accepted along with the file id and the id of the associated voucher.“ Der Beleg erscheint im Ordner „Zu prüfen“. | [Referenz: Upload a file][r-upload] |
+| `GET /v1/files/{id}` | Belegdatei herunterladen; „use Accept: application/xml to retrieve the e-invoice XML file“ | [Referenz: Download a file][r-download] |
+| `POST /v1/vouchers` | Buchungsbeleg anlegen; `voucherStatus` „Has to be set to unchecked for unchecked vouchers; assumed to be open when left empty.“ | [Referenz: Create a Voucher][r-v-create] |
+| `GET /v1/vouchers/{id}` | Buchungsbeleg lesen | [Referenz: Retrieve a Voucher][r-v-get] |
+| `PUT /v1/vouchers/{id}` | Buchungsbeleg ändern, Einschränkungen siehe unten | [Referenz: Update a Voucher][r-v-update] |
+| `POST /v1/vouchers/{id}/files` | Datei an bestehenden Beleg hängen | [Referenz: Upload a File to a Voucher][r-v-file] |
+| `GET /v1/voucherlist` | Metadaten aller Belegarten; `voucherType` und `voucherStatus` Pflicht (jeweils auch „any“), optional `archived`, `contactId`, `voucherDateFrom/To`, `createdDateFrom/To`, `updatedDateFrom/To`, `voucherNumber`; Seitengröße bis 250 | [Referenz: Voucherlist][r-vlist] |
+| `GET /v1/posting-categories` | Buchungskategorien mit `id`, `name`, `type` („income for revenues and outgo for expenses“), `contactRequired`, `splitAllowed`, `groupName` | [Referenz: Posting Categories][r-postcat] |
+| `GET /v1/payments/{voucherId}` | Zahlstatus: `openAmount`, `paymentStatus` (`balanced`, `openRevenue`, `openExpense`), `paidDate`, `paymentItems` mit Typen wie `partPaymentFinancialTransaction` („payment linked to a bank account“), `partPaymentCashBox`, `manualPayment` | [Referenz: Payments][r-payments] |
 
-### Stammdaten und Referenz
+### Stammdaten und Referenzdaten
 
-| Methode und Pfad | Zweck |
-|---|---|
-| `GET/POST /v1/contacts`, `GET/PUT /v1/contacts/{id}` | Kontakte (Kunden, Lieferanten). Filter `email`, `name` (Teilstring, mind. 3 Zeichen, `_` und `%` wirken als Platzhalter), `number`, `customer`, `vendor` |
-| `GET/POST /v1/articles`, `GET/PUT/DELETE /v1/articles/{id}` | Artikel |
-| `GET /v1/profile` | Organisation, u. a. Steuerart, Kleinunternehmer, `businessFeatures`, `distanceSalesPrinciple` |
-| `GET /v1/countries`, `GET /v1/payment-conditions`, `GET /v1/print-layouts` | Referenzdaten |
+| Methode und Pfad | Zweck | Quelle |
+|---|---|---|
+| `GET/POST /v1/contacts`, `GET/PUT /v1/contacts/{id}` | Kontakte. Filter `email`, `name` (Teilstring, „At least 3 characters are necessary“, `_` und `%` wirken als Platzhalter), `number` (Kunden- oder Lieferantennummer), `customer`, `vendor` | [Referenz: Filtering Contacts][r-contacts] |
+| `GET/POST /v1/articles`, `GET/PUT/DELETE /v1/articles/{id}` | Artikel | [Referenz: Articles][r-articles] |
+| `GET /v1/profile` | Organisation, u. a. Standard-Steuerart, Kleinunternehmer, `businessFeatures`, `distanceSalesPrinciple` | [Referenz: Profile][r-profile], [Referenz: Change Log][r-changelog] |
+| `GET /v1/countries`, `GET /v1/payment-conditions`, `GET /v1/print-layouts` | Referenzdaten | [Referenz][r-intro] (Inhaltsverzeichnis) |
 
 ### Ausgangsbelege (Vertrieb)
 
-Rechnungen, Gutschriften, Angebote, Auftragsbestätigungen, Lieferscheine, Mahnungen, Abschlagsrechnungen (nur lesen), Serienrechnungs-Vorlagen (nur lesen). Muster jeweils `POST /v1/{art}[?finalize=true]`, `GET /v1/{art}/{id}`, `GET /v1/{art}/{id}/file` (PDF bzw. XRechnung), Folgebelege über `?precedingSalesVoucherId=`. Für lex-harness vorerst nicht im Fokus.
+Rechnungen, Gutschriften, Angebote, Auftragsbestätigungen, Lieferscheine, Mahnungen; Abschlagsrechnungen nur lesend („This endpoint provides read-only access to down payment invoices.“); Vorlagen für Serienrechnungen nur per GET. Muster: `POST /v1/{art}[?finalize=true]`, `GET /v1/{art}/{id}`, `GET /v1/{art}/{id}/file`, Folgebelege über `?precedingSalesVoucherId=` ([Referenz: Invoices][r-invoices], [Referenz: Down Payment Invoices][r-dpi]). Für lex-harness vorerst nicht im Fokus.
 
 ### Webhooks
 
-`POST/GET/DELETE /v1/event-subscriptions`. Ereignisse u. a.:
+`POST/GET/DELETE /v1/event-subscriptions` ([Referenz: Event Subscriptions][r-events]). Für uns wichtige Ereignisse ([Referenz: Event Types][r-eventtypes]):
 
-- `voucher.created`, `voucher.changed`, `voucher.deleted`, `voucher.status.changed`
-- `payment.changed`: „The payment of a bookkeeping or sales voucher has changed due to a manual payment or a transaction assignment.“ Damit erfahren wir, wenn Lexware (oder Johannes) einen Bankumsatz einem Beleg zugeordnet hat.
-- `contact.*`, `article.*`, `invoice.*`, `credit-note.*` usw.
-- `token.revoked`: API-Verbindung getrennt bzw. Schlüssel gelöscht.
+- `voucher.created`, `voucher.changed`, `voucher.deleted`, `voucher.status.changed`.
+- `payment.changed`: „The payment of a bookkeeping or sales voucher has changed due to a manual payment or a transaction assignment.“ Daran sehen wir, dass ein Bankumsatz einem Beleg zugeordnet wurde.
+- `token.revoked`: laut Kochbuch „wird ausgelöst, wenn die API Verbindung getrennt bzw. der API Key gelöscht wird“ ([Kochbuch Public API][cb-api]); die Referenz beschreibt es als „The refresh token was revoked, hence is invalid.“ mit Bezug auf die `connectionId` ([Referenz: Event Types][r-eventtypes]).
 
-Jeder Webhook trägt eine RSA-SHA512-Signatur im Header `X-Lxo-Signature` (öffentlicher Schlüssel in der Referenz). Die Callback-URL braucht ein einwandfreies HTTPS-Zertifikat („Grade A und besser“), Zustellung mit Wiederholungen innerhalb von 48 Stunden, tote Abos werden automatisch beendet. Das Cookbook sagt: „Polling von Ressourcen ist unbedingt zu vermeiden.“
+Zustellung und Sicherheit:
+
+- Signatur „RSA-SHA512 encrypted signature of the JSON request body“ im Header `X-Lxo-Signature` ([Referenz: Verify Authenticity][r-verify]).
+- Die Callback-URL braucht ein HTTPS-Zertifikat „(Grade A und besser)“; Wiederholungen „innerhalb von 48 Stunden“; „Polling von Ressourcen ist unbedingt zu vermeiden.“ ([Kochbuch Public API][cb-api])
+- Nicht erreichbare Abos beendet Lexware automatisch (Änderungsprotokoll 12.06.2024: „introduce automatic unsubscription of dead subscriptions“, [Referenz: Change Log][r-changelog]).
 
 ## Lebenszyklus eines hochgeladenen Belegs
 
-Aus der Referenz (Abschnitte Files und Vouchers):
-
-1. `POST /v1/files` mit `type=voucher` → HTTP 202, `id` der Datei und `voucherId`.
-2. Der Beleg ist sofort über `GET /v1/vouchers/{voucherId}` lesbar, zunächst im Status **`blank`**: Die Texterkennung (OCR) läuft asynchron. `blank` ist nur lesbar und soll ignoriert werden.
-3. Nach der OCR wechselt der Status auf **`unchecked`** („Zu prüfen“), dann feuert `voucher.created`. Danach können weitere `voucher.changed` durch Nachverarbeitung folgen.
-4. Aus `unchecked` geht es per `PUT` mit vollständigen Daten auf **`open`**, also verbucht. Laut Änderungsprotokoll vom 14.07.2026: „Updating unchecked vouchers is restricted to status transitions to open.“ Ein `unchecked`-Beleg lässt sich also nicht halb korrigieren und als „Zu prüfen“ liegen lassen, nur vollständig finalisieren.
-5. Weitere Statuswechsel (`paid`, `transferred`, `sepadebit` …) sind über die API nicht setzbar, sie entstehen durch Zahlungen bzw. Zuordnungen in Lexware.
+1. `POST /v1/files` mit `type=voucher` liefert HTTP 202 mit Datei-ID und Beleg-ID ([Referenz: Upload a file][r-upload]).
+2. „Initially, the voucher will be in the status `blank`“, solange die Texterkennung (OCR) läuft ([Referenz: Upload a file][r-upload]). „Vouchers with status blank are read-only and to be ignored until unchecked or open.“ ([Referenz: Voucher Properties][r-v-props])
+3. „Once the OCR process is complete, the status will change to `unchecked`. At this point, the `voucher.created` event will be triggered“ ([Referenz: Upload a file][r-upload]); „Asynchronous post-processing may trigger additional voucher.changed events“ ([Referenz: Event Types][r-eventtypes]).
+4. Den Status kann die API nicht setzen, „except for the finalization of a voucher from unchecked to open“ ([Referenz: Update a Voucher][r-v-update]). Änderungsprotokoll 14.07.2026: „Updating unchecked vouchers is restricted to status transitions to open.“ ([Referenz: Change Log][r-changelog]) Einen Beleg aus „Zu prüfen“ halb zu korrigieren und liegen zu lassen geht also nicht, nur vollständig finalisieren.
 
 Weitere Fakten:
 
-- Doppelte Dateien erkennt Lexware an einer Prüfsumme und gibt die bestehende Datei- und Beleg-ID zurück.
-- Pflichtfelder für `open`: `type`, `voucherNumber`, `voucherDate`, `totalGrossAmount`, `totalTaxAmount`, `taxType`, Kontakt (`contactId` oder `useCollectiveContact`), `voucherItems` (je `amount`, `taxAmount`, `taxRatePercent`, `categoryId`). Beträge werden nach der „Spaltenmethode“ validiert, Abweichungen ergeben Validierungsfehler.
-- Belegtypen: `salesinvoice`, `salescreditnote`, `purchaseinvoice`, `purchasecreditnote`. Positionen sind nach Steuersatz gruppiert, nicht nach Artikeln.
-- Netto-Belege im Status `unchecked` lassen sich nicht anlegen; Lösung: brutto übermitteln oder direkt `open`.
-- Steuersätze: „Lexware unterstützt nur die Währung EUR sowie die Steuersätze 0%, 5%, 7%, 16% & 19%.“ ([Cookbook Buchhaltung](https://developers.lexware.io/cookbooks/bookkeeping/))
-- Wer beim Update eine Datei-ID weglässt, löscht die Datei endgültig.
-- Deeplinks für den Menschen: `https://app.lexware.de/permalink/vouchers/view/{id}` und `.../edit/{id}`, neue Uploads unter `.../permalink/files/view`.
+- Doppelte Dateien erkennt Lexware an einer Prüfsumme; „then the file id of the existing file and the associated voucher id is returned and the upload file will be discarded.“ ([Referenz: Upload a file][r-upload])
+- Pflichtfelder für `open`: `type`, `voucherNumber`, `voucherDate`, `totalGrossAmount`, `totalTaxAmount`, `taxType`, Kontakt (`contactId` oder `useCollectiveContact`), `voucherItems` mit `amount`, `taxAmount`, `taxRatePercent`, `categoryId` ([Referenz: Create a Voucher][r-v-create]).
+- Beträge werden nach der „Spaltenmethode“ validiert; bei Abweichungen „wird ein Validierungsfehler geworfen“ ([Kochbuch Buchhaltung][cb-bk]).
+- Belegtypen `salesinvoice`, `salescreditnote`, `purchaseinvoice`, `purchasecreditnote`; Positionen sind „grouped by tax rate“ ([Referenz: Voucher Properties][r-v-props]).
+- „The API prohibits the creation of unchecked net vouchers.“ ([Referenz: Limitations of net vouchers][r-v-net])
+- „Lexware unterstützt nur die Währung EUR sowie die Steuersätze 0%, 5%, 7%, 16% & 19%.“ ([Kochbuch Buchhaltung][cb-bk])
+- Datei-IDs, die beim Update fehlen, werden gelöscht: „omitting existing file ids during updates will delete the files permanently.“ ([Referenz: Voucher Properties][r-v-props])
+- Deeplinks: `{appbaseurl}/permalink/vouchers/view/{voucherId}` und `.../edit/{voucherId}` ([Referenz: Deeplink to a Voucher][r-v-deeplink]), neue Uploads unter `{appbaseurl}/permalink/files/view` ([Referenz: Deeplink to uploaded files][r-files-deeplink]).
 
 ## Änderbarkeit von Belegen
 
-Das [Cookbook Buchhaltung](https://developers.lexware.io/cookbooks/bookkeeping/) sagt: „Unsere Public API bietet eine Möglichkeit zum Ändern von Belegen des Typs Einnahmen & Einnahmen-Minderungen an.“ Änderungen werden verhindert, wenn der Beleg
+„Unsere Public API bietet eine Möglichkeit zum Ändern von Belegen des Typs Einnahmen & Einnahmen-Minderungen an.“ Die Änderung wird verhindert, wenn der Beleg als „Privat bezahlt“ markiert, mit einer Banktransaktion verknüpft, mit einer Einnahme oder Ausgabe aus dem Kassenbuch verknüpft oder festgeschrieben wurde; dann wird `PUT /v1/vouchers/{id}` „mit HTTP 406 oder HTTP 409 quittiert“ ([Kochbuch Buchhaltung][cb-bk]).
 
-- als „Privat bezahlt“ markiert wurde,
-- mit einer Banktransaktion verknüpft wurde,
-- mit einer Kassenbuch-Buchung verknüpft wurde,
-- festgeschrieben wurde.
-
-Dann antwortet `PUT /v1/vouchers/{id}` mit HTTP 406 oder 409.
-
-**Widerspruch, offen:** Die Referenz erlaubt den Übergang `unchecked` → `open` allgemein, das Cookbook nennt nur Einnahmen als änderbar. Ob wir hochgeladene Ausgabenbelege (`purchaseinvoice`) per API finalisieren können, muss ein Test mit echtem Schlüssel zeigen. Das ist die wichtigste offene Frage für den Harness, siehe [machbarkeit.md](machbarkeit.md).
+**Widerspruch, offen:** Die Referenz erlaubt den Übergang `unchecked` → `open` ohne Einschränkung auf einen Belegtyp ([Referenz: Update a Voucher][r-v-update]), das Kochbuch nennt nur Einnahmen als änderbar ([Kochbuch Buchhaltung][cb-bk]). Ob hochgeladene Ausgabenbelege (`purchaseinvoice`) per API finalisiert werden können, muss ein Test zeigen. Siehe [machbarkeit.md](machbarkeit.md).
 
 ## Was die API nicht kann
 
-In der gesamten Referenz gibt es **keinen Endpunkt für Bankkonten, Kontoumsätze oder Zuordnungen** (Suche nach „transaction“, „bank“ ergibt nur die oben genannten Erwähnungen im Webhook `payment.changed`, im Payments-Endpunkt und in Statusbeschreibungen). Folgen:
+Das Inhaltsverzeichnis der Referenz ([Referenz][r-intro]) enthält keinen Endpunkt für Bankkonten, Kontoumsätze oder deren Zuordnung, ebenso keinen für Kassenbuch, Festschreibung oder Auswertungen. Im gesamten Text der Referenz kommen Banktransaktionen nur als Ursache von Zahlungen vor (`payment.changed`, `partPaymentFinancialTransaction`, Statusbeschreibungen). Daraus folgt für uns:
 
 - Kontoumsätze lassen sich nicht auslesen.
-- Ein Umsatz lässt sich nicht per API einem Beleg oder einer Kategorie zuordnen, Zuordnungsvorschläge lassen sich weder lesen noch annehmen oder ablehnen.
-- „Privat bezahlt“ lässt sich nach Lage der Doku nicht setzen.
-- Sichtbar ist nur das Ergebnis einer Zuordnung: `payment.changed` und `GET /v1/payments/{voucherId}` mit `paymentItems`.
+- Ein Umsatz lässt sich per API weder einem Beleg noch einer Kategorie zuordnen; Zuordnungsvorschläge lassen sich weder lesen noch annehmen oder ablehnen.
+- Sichtbar ist nur das Ergebnis einer Zuordnung, über `payment.changed` und `GET /v1/payments/{voucherId}`.
 
-Außerdem keine Endpunkte für Kassenbuch, Festschreibung, Auswertungen (EÜR, UStVA) oder Steuerberater-Export.
+[r-intro]: https://developers.lexware.io/docs/#lexware-api-documentation-introduction
+[r-rate]: https://developers.lexware.io/docs/#api-rate-limits
+[r-rate-auth]: https://developers.lexware.io/docs/#api-rate-limits-rate-limits-for-authorization-server
+[r-paging]: https://developers.lexware.io/docs/#paging-of-resources
+[r-locking]: https://developers.lexware.io/docs/#optimistic-locking
+[r-status]: https://developers.lexware.io/docs/#faq-stay-informed-about-the-system-status
+[r-changelog]: https://developers.lexware.io/docs/#change-log
+[r-upload]: https://developers.lexware.io/docs/#files-endpoint-upload-a-file
+[r-download]: https://developers.lexware.io/docs/#files-endpoint-download-a-file
+[r-files-deeplink]: https://developers.lexware.io/docs/#files-endpoint-deeplink-to-uploaded-files
+[r-v-props]: https://developers.lexware.io/docs/#vouchers-endpoint-voucher-properties
+[r-v-create]: https://developers.lexware.io/docs/#vouchers-endpoint-create-a-voucher
+[r-v-get]: https://developers.lexware.io/docs/#vouchers-endpoint-retrieve-a-voucher
+[r-v-update]: https://developers.lexware.io/docs/#vouchers-endpoint-update-a-voucher
+[r-v-file]: https://developers.lexware.io/docs/#vouchers-endpoint-upload-a-file-to-a-voucher
+[r-v-net]: https://developers.lexware.io/docs/#vouchers-endpoint-limitations-of-net-vouchers
+[r-v-deeplink]: https://developers.lexware.io/docs/#vouchers-endpoint-deeplink-to-a-voucher
+[r-vlist]: https://developers.lexware.io/docs/#voucherlist-endpoint-retrieve-and-filter-voucherlist
+[r-postcat]: https://developers.lexware.io/docs/#posting-categories-endpoint-posting-categories-properties
+[r-payments]: https://developers.lexware.io/docs/#payments-endpoint-payments-properties
+[r-contacts]: https://developers.lexware.io/docs/#contacts-endpoint-filtering-contacts
+[r-articles]: https://developers.lexware.io/docs/#articles-endpoint
+[r-profile]: https://developers.lexware.io/docs/#profile-endpoint-profile-properties
+[r-invoices]: https://developers.lexware.io/docs/#invoices-endpoint
+[r-dpi]: https://developers.lexware.io/docs/#down-payment-invoices-endpoint-purpose
+[r-events]: https://developers.lexware.io/docs/#event-subscriptions-endpoint
+[r-eventtypes]: https://developers.lexware.io/docs/#event-subscriptions-endpoint-event-types
+[r-verify]: https://developers.lexware.io/docs/#event-subscriptions-endpoint-verify-authenticity
+[cb-api]: https://developers.lexware.io/cookbooks/public-api/
+[cb-bk]: https://developers.lexware.io/cookbooks/bookkeeping/
+[h-api]: https://help.lexware.de/de-form/articles/548863-alles-rund-um-public-api
+[partner]: https://www.lexware.de/partner/public-api/

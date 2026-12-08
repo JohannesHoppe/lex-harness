@@ -18,4 +18,10 @@
 - Offizieller MCP: https://www.lexware.de/funktionen/lexware-mcp/
 - Systemstatus: https://status.lexware.de
 
-Regel für neue Einträge: Fakt mit Quelle und Datum, Zitate wörtlich, Unbekanntes als offene Frage.
+## Regeln für Einträge
+
+- Jede Aussage über Lexware trägt einen Link auf die Stelle, an der sie steht, und wurde dort im Originaltext gefunden (nicht aus Suchtreffern, Agenten-Berichten oder dem Gedächtnis übernommen).
+- Anführungszeichen nur für wörtliche Zitate; eigene Beispiele kursiv; eigene Schlüsse als solche kennzeichnen.
+- Unbekanntes als offene Frage, mit Datum des Stands.
+
+Letzte vollständige Prüfung aller Aussagen: 2026-12-08 (119 wörtliche Zitate gegen die Quelltexte abgeglichen, alle Links und Sprungmarken erreichbar).
